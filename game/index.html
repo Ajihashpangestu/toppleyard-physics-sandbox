@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toppleyard — Physics Sandbox</title>
+<style>
+  :root {
+    --ink: #17233b; --panel: rgba(255,255,255,.92); --panel2: rgba(255,255,255,.78);
+    --accent: #ff7a45; --accent2: #2f9e8f; --gold: #f2b63c; --muted: #5b6b84;
+    --radius: 14px; --shadow: 0 8px 24px rgba(23,35,59,.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #87c5e8; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { position: fixed; display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px 12px; z-index: 5; }
+  #topbar { top: 10px; left: 10px; right: 10px; justify-content: space-between; }
+  #title { font-weight: 800; font-size: 20px; letter-spacing: .4px; }
+  #title span { color: var(--accent); }
+  #title small { display: block; font-weight: 600; font-size: 11px; color: var(--muted); letter-spacing: .8px; text-transform: uppercase; }
+  #challenge { text-align: center; }
+  #challenge .name { font-weight: 800; font-size: 15px; }
+  #challenge .goal { font-size: 12px; color: var(--muted); }
+  #challenge .progress { height: 6px; background: #dbe6f2; border-radius: 3px; margin-top: 4px; overflow: hidden; width: 260px; }
+  #challenge .progress i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--gold)); }
+  #stats { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #stats b { color: var(--ink); font-size: 15px; }
+  #toolbar { left: 10px; top: 96px; flex-direction: column; align-items: stretch; padding: 10px; width: 168px; }
+  #toolbar h3, #dock h3 { margin: 2px 2px 6px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { font: inherit; border: 1px solid #cfdcee; background: #fff; color: var(--ink); border-radius: 10px; padding: 6px 8px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  button:hover { border-color: var(--accent2); }
+  button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.alt.active { background: var(--accent2); border-color: var(--accent2); }
+  .tool { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; }
+  .tool svg { width: 22px; height: 22px; }
+  .tool small { color: var(--muted); font-weight: 600; }
+  .tool.active small { color: #ffe3d3; }
+  #dock { left: 50%; transform: translateX(-50%); bottom: 8px; max-width: calc(100vw - 16px); flex-wrap: nowrap; justify-content: center; padding: 6px 10px; gap: 8px; }
+  #dock button { padding: 4px 7px; font-size: 11px; border-radius: 8px; white-space: nowrap; }
+  #gravity-btns, #scene-btns { display: flex; gap: 4px; }
+  #dock .sep { height: 20px; }
+  .group { display: flex; align-items: center; gap: 5px; }
+  .group .label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .sep { width: 1px; height: 26px; background: #d7e3f0; }
+  input[type=range] { width: 90px; accent-color: var(--accent); }
+  #banner { position: fixed; left: 50%; top: 110px; transform: translateX(-50%); z-index: 6; background: linear-gradient(135deg, #fff7e0, #ffe9b8); border: 2px solid var(--gold); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 26px; text-align: center; display: none; }
+  #banner .big { font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+  #banner .sub { font-size: 14px; color: #7a5b12; font-weight: 600; }
+  #hint { position: fixed; right: 10px; top: 96px; width: 210px; background: var(--panel2); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px; z-index: 5; font-size: 12px; line-height: 1.55; }
+  #hint h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  #hint b { background: #eef3fa; border: 1px solid #cfdcee; border-radius: 4px; padding: 0 4px; font-size: 11px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Toppleyard physics sandbox: build structures, link parts, and topple towers"></canvas>
+
+<div class="bar" id="topbar">
+  <div id="title">TOPPLE<span>YARD</span><small>Physics Sandbox</small></div>
+  <div id="challenge">
+    <div class="name" id="challenge-name">Tower Topple</div>
+    <div class="goal" id="challenge-goal">Knock the golden crown crate to the ground</div>
+    <div class="progress"><i id="challenge-bar"></i></div>
+  </div>
+  <div id="stats">Score <b id="stat-score">0</b> · Bodies <b id="stat-bodies">0</b> · <b id="stat-fps">60</b> fps<br><span id="stat-env">Gravity: Earth · Wind: calm</span></div>
+</div>
+
+<div class="bar" id="toolbar">
+  <h3>Build tools</h3>
+  <div class="tools" id="tools"></div>
+</div>
+
+<div id="hint">
+  <h3>How to play</h3>
+  <b>Drag</b> parts to fling them · <b>Click</b> to spawn · drag with Plank/Wall to size it<br>
+  <b>Rope/Spring/Pin</b>: click two parts to link them<br>
+  <b>A</b>/<b>D</b> drive wheels · <b>Space</b> pause · <b>G</b> gravity · <b>R</b> reset scene
+</div>
+
+<div id="banner"><div class="big" id="banner-big">Challenge complete!</div><div class="sub" id="banner-sub">Score 0</div></div>
+
+<div class="bar" id="dock">
+  <div class="group"><span class="label">Gravity</span><span id="gravity-btns"></span></div>
+  <div class="sep"></div>
+  <div class="group"><span class="label">Wind</span><input type="range" id="wind" min="-100" max="100" value="0"></div>
+  <div class="sep"></div>
+  <div class="group"><span class="label">Scene</span><span id="scene-btns"></span></div>
+  <div class="sep"></div>
+  <div class="group">
+    <button id="btn-pause">Pause</button>
+    <button id="btn-slow">Slow-mo</button>
+    <button id="btn-clear">Clear parts</button>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
